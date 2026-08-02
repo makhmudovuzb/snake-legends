@@ -1,0 +1,1036 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>VIPER — Tap & Earn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-0:#070f0b;
+    --bg-1:#0c1a13;
+    --scale-dark:#173425;
+    --scale-mid:#215538;
+    --scale-light:#2e7a4e;
+    --venom:#a8ff3e;
+    --venom-dim:#6fd11f;
+    --gold:#e8c468;
+    --gold-dim:#a8823c;
+    --ink:#e9f5e5;
+    --ink-dim:#7fa88f;
+    --danger:#ff5c5c;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent; user-select:none;}
+  html,body{height:100%;}
+  body{
+    margin:0;
+    min-height:100vh;
+    background:
+      radial-gradient(ellipse 120% 60% at 50% -10%, #123a24 0%, transparent 55%),
+      radial-gradient(ellipse 100% 50% at 50% 110%, #0c2417 0%, transparent 60%),
+      var(--bg-0);
+    font-family:'Inter',sans-serif;
+    color:var(--ink);
+    display:flex;
+    justify-content:center;
+    overflow-x:hidden;
+  }
+  .scales-overlay{
+    position:fixed; inset:0; pointer-events:none; opacity:.15; z-index:0;
+    background-image:
+      radial-gradient(circle at 50% 0%, transparent 45%, var(--scale-dark) 46%, var(--scale-dark) 48%, transparent 49%);
+    background-size:34px 30px;
+  }
+  .app{
+    width:100%; max-width:460px; min-height:100vh;
+    position:relative; z-index:1;
+    display:flex; flex-direction:column;
+    padding:18px 18px 92px;
+  }
+
+  /* ---- top bar ---- */
+  .topbar{display:flex; justify-content:space-between; align-items:center; gap:10px;}
+  .badge{
+    display:flex; align-items:center; gap:8px;
+    background:linear-gradient(180deg, rgba(46,122,78,.25), rgba(23,52,37,.35));
+    border:1px solid rgba(168,255,62,.18);
+    border-radius:14px; padding:8px 12px;
+  }
+  .badge .icon{font-size:16px; filter:saturate(1.3);}
+  .badge .txt{display:flex; flex-direction:column; line-height:1.05;}
+  .badge .label{font-size:9px; letter-spacing:.08em; text-transform:uppercase; color:var(--ink-dim);}
+  .badge .value{font-family:'Bebas Neue',sans-serif; font-size:18px; letter-spacing:.03em; color:var(--ink);}
+
+  /* ---- balance hero ---- */
+  .hero{ text-align:center; margin-top:22px; }
+  .hero .eyebrow{
+    font-size:11px; letter-spacing:.28em; text-transform:uppercase;
+    color:var(--venom); text-shadow:0 0 12px rgba(168,255,62,.5);
+  }
+  .balance{
+    font-family:'Bebas Neue',sans-serif;
+    font-size:56px; letter-spacing:.02em;
+    display:flex; align-items:baseline; justify-content:center; gap:10px;
+    margin-top:2px;
+  }
+  .balance .coin-ico{
+    width:34px;height:34px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #fff6d8, var(--gold) 55%, var(--gold-dim) 100%);
+    display:inline-flex; align-items:center; justify-content:center;
+    font-family:'Bebas Neue'; font-size:16px; color:#3a2b06;
+    box-shadow:0 0 18px rgba(232,196,104,.45);
+  }
+  .coin-ico-sm{
+    width:14px;height:14px;border-radius:50%;
+    background:radial-gradient(circle at 35% 30%, #fff6d8, #b8934a 60%, #7a5c26 100%);
+    display:inline-flex; align-items:center; justify-content:center;
+    font-family:'Bebas Neue'; font-size:9px; color:#3a2b06;
+  }
+  .per-tap{ color:var(--ink-dim); font-size:12.5px; margin-top:2px;}
+  .per-tap b{color:var(--venom); font-weight:700;}
+
+  /* ---- ouroboros tap zone ---- */
+  .tap-wrap{
+    position:relative;
+    width:280px; height:280px;
+    margin:34px auto 10px;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .ring-svg{ position:absolute; inset:0; width:100%; height:100%; transform:rotate(0deg); transition:transform .15s; filter:drop-shadow(0 0 22px rgba(168,255,62,.28)); }
+  .ring-svg .scale{ fill:url(#scaleGrad); }
+  .ring-svg .spine{ fill:none; stroke:url(#edgeGrad); stroke-width:2; opacity:.8; }
+  .ring-svg .eye{ fill:var(--venom); filter:drop-shadow(0 0 4px var(--venom)); }
+  .ring-svg .fang{ fill:#f4fff0; }
+  .tongue{
+    position:absolute; top:6px; left:50%; width:2px; height:20px;
+    background:var(--danger); transform-origin:top center; transform:translateX(-50%) scaleY(0);
+    border-radius:2px;
+  }
+  .tongue::before, .tongue::after{
+    content:''; position:absolute; bottom:-6px; width:2px; height:8px; background:var(--danger); border-radius:2px;
+  }
+  .tongue::before{ left:-1px; transform:rotate(-22deg); transform-origin:top; }
+  .tongue::after{ left:1px; transform:rotate(22deg); transform-origin:top; }
+  .flick .tongue{ animation:flick .55s ease-out; }
+  @keyframes flick{ 0%{transform:translateX(-50%) scaleY(0);} 35%{transform:translateX(-50%) scaleY(1);} 100%{transform:translateX(-50%) scaleY(0);} }
+
+  .coin-btn{
+    position:relative; z-index:2;
+    width:190px; height:190px; border-radius:50%;
+    background:
+      radial-gradient(circle at 32% 26%, #fdf3c8 0%, var(--gold) 42%, #a97f34 78%, #5f4718 100%);
+    border:5px solid #2b210c;
+    box-shadow:
+      0 0 0 3px rgba(168,255,62,.25),
+      0 10px 26px rgba(0,0,0,.55),
+      inset 0 6px 14px rgba(255,255,255,.35),
+      inset 0 -14px 24px rgba(0,0,0,.35);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    transition:transform .32s cubic-bezier(.34,1.56,.64,1);
+  }
+  .coin-btn.pressed{ transform:scale(.92); transition:transform .12s ease-out; }
+  .coin-btn .mark{
+    font-family:'Bebas Neue',sans-serif; font-size:64px; color:#3a2b06;
+    text-shadow:0 2px 0 rgba(255,255,255,.35);
+    letter-spacing:.02em;
+  }
+
+  .floaters{ position:absolute; inset:0; pointer-events:none; z-index:3; }
+  .floater{
+    position:absolute; left:50%; top:42%;
+    font-family:'Bebas Neue',sans-serif; font-size:22px; color:var(--venom);
+    text-shadow:0 0 10px rgba(168,255,62,.6);
+    animation:rise 1.3s ease-out forwards;
+  }
+  @keyframes rise{
+    0%{ opacity:1; transform:translate(-50%,0) scale(1); }
+    100%{ opacity:0; transform:translate(-50%,-90px) scale(1.15); }
+  }
+
+  /* ---- energy ---- */
+  .energy-row{
+    display:flex; align-items:center; gap:8px;
+    margin:6px auto 0; width:100%; max-width:300px;
+  }
+  .energy-row .ico{ font-size:15px; }
+  .energy-track{
+    flex:1; height:10px; border-radius:6px; background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.08); overflow:hidden;
+  }
+  .energy-fill{
+    height:100%; border-radius:6px;
+    background:linear-gradient(90deg, var(--venom-dim), var(--venom));
+    transition:width .9s ease;
+  }
+  .energy-num{ font-size:11.5px; color:var(--ink-dim); min-width:52px; text-align:right; }
+
+  /* ---- rank progress ---- */
+  .rank-card{
+    margin-top:26px; background:linear-gradient(180deg, rgba(46,122,78,.16), rgba(12,26,17,.4));
+    border:1px solid rgba(168,255,62,.14); border-radius:16px; padding:14px 16px;
+  }
+  .rank-top{ display:flex; justify-content:space-between; font-size:12.5px; color:var(--ink-dim); margin-bottom:8px; }
+  .rank-top b{ color:var(--ink); font-weight:700; }
+  .rank-track{ height:8px; border-radius:5px; background:rgba(255,255,255,.06); overflow:hidden; }
+  .rank-fill{ height:100%; background:linear-gradient(90deg, var(--gold-dim), var(--gold)); border-radius:5px; transition:width .3s ease; }
+
+  /* ---- upgrade ---- */
+  .upgrade-card{
+    margin-top:12px; display:flex; align-items:center; justify-content:space-between; gap:12px;
+    background:linear-gradient(180deg, rgba(46,122,78,.16), rgba(12,26,17,.4));
+    border:1px solid rgba(168,255,62,.14); border-radius:16px; padding:12px 14px;
+  }
+  .upgrade-info{ display:flex; align-items:center; gap:10px; }
+  .upgrade-ico{ font-size:22px; }
+  .upgrade-text{ display:flex; flex-direction:column; line-height:1.2; }
+  .upgrade-text .ut-title{ font-size:13px; font-weight:700; }
+  .upgrade-text .ut-sub{ font-size:11px; color:var(--ink-dim); }
+  .upgrade-btn{
+    display:flex; flex-direction:column; align-items:center; gap:1px;
+    background:linear-gradient(180deg, #d9c07a, var(--gold-dim));
+    border:1px solid rgba(0,0,0,.25); border-radius:12px; padding:8px 14px;
+    color:#2b210c; cursor:pointer; min-width:96px;
+  }
+  .upgrade-btn:active{ transform:scale(.96); }
+  .upgrade-btn .ub-top{ font-size:11px; font-weight:800; }
+  .upgrade-btn .ub-cost{ font-size:11.5px; font-weight:700; display:flex; align-items:center; gap:3px; }
+  .upgrade-btn.disabled{ opacity:.4; pointer-events:none; }
+
+  /* ---- upgrade teaser on home ---- */
+  .upgrade-teaser{
+    margin-top:12px; display:flex; align-items:center; gap:8px;
+    background:linear-gradient(180deg, rgba(46,122,78,.14), rgba(12,26,17,.35));
+    border:1px dashed rgba(168,255,62,.25); border-radius:14px; padding:10px 12px;
+    cursor:pointer; font-size:11.5px; color:var(--ink-dim);
+  }
+  .upgrade-teaser:active{ transform:scale(.98); }
+  .upgrade-teaser .ut-ico{ font-size:16px; }
+  .upgrade-teaser .ut-line{ flex:1; color:var(--ink); }
+  .upgrade-teaser .ut-line b{ color:var(--venom); }
+  .upgrade-teaser .ut-go{ color:var(--venom); font-weight:700; white-space:nowrap; }
+
+  /* ---- upgrade menu screen ---- */
+  .upg-header{ text-align:center; margin-top:4px; margin-bottom:18px; }
+  .upg-title{ display:block; font-family:'Bebas Neue',sans-serif; font-size:30px; letter-spacing:.03em; }
+  .upg-sub{ display:block; font-size:12px; color:var(--ink-dim); margin-top:2px; }
+  .upg-hero{
+    background:linear-gradient(180deg, rgba(46,122,78,.18), rgba(12,26,17,.4));
+    border:1px solid rgba(168,255,62,.14); border-radius:16px; padding:14px 16px; margin-bottom:14px;
+  }
+  .upg-hero-row{ display:flex; justify-content:space-between; padding:5px 0; font-size:13px; }
+  .upg-hero-row + .upg-hero-row{ border-top:1px solid rgba(255,255,255,.06); }
+  .upg-hero-label{ color:var(--ink-dim); }
+  .upg-hero-val{ font-weight:700; color:var(--venom); }
+  .upg-list{ margin-top:16px; display:flex; flex-direction:column; gap:8px; }
+  .upg-list-item{
+    display:flex; justify-content:space-between; align-items:center;
+    font-size:11.5px; color:var(--ink-dim); padding:8px 12px;
+    background:rgba(255,255,255,.03); border-radius:10px; border:1px solid rgba(255,255,255,.05);
+  }
+  .upg-list-item.done{ color:var(--venom); border-color:rgba(168,255,62,.2); }
+  .upg-list-item .uli-check{ color:var(--venom); }
+  .upg-section-label{
+    font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--ink-dim);
+    margin:16px 2px 8px; display:flex; align-items:center; gap:8px;
+  }
+  .upg-hard-tag{
+    font-size:9.5px; text-transform:none; letter-spacing:0; color:var(--danger);
+    background:rgba(255,92,92,.12); border:1px solid rgba(255,92,92,.3);
+    border-radius:6px; padding:1px 6px;
+  }
+
+  /* ---- bottom nav ---- */
+  .bottom-nav{
+    position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+    width:100%; max-width:460px;
+    display:flex; gap:10px; padding:10px 18px calc(14px + env(safe-area-inset-bottom));
+    background:linear-gradient(0deg, var(--bg-0) 60%, rgba(7,15,11,.85));
+    border-top:1px solid rgba(168,255,62,.14);
+    z-index:5;
+  }
+  .nav-btn{
+    flex:1; display:flex; flex-direction:column; align-items:center; gap:2px;
+    background:none; border:none; padding:8px 4px; border-radius:12px;
+    color:var(--ink-dim); font-family:'Inter',sans-serif; cursor:pointer; position:relative;
+  }
+  .nav-btn .nb-ico{ font-size:19px; }
+  .nav-btn .nb-txt{ font-size:10.5px; font-weight:600; }
+  .nav-btn.active{ color:var(--venom); background:rgba(168,255,62,.08); }
+  .nav-btn .nb-dot{
+    position:absolute; top:4px; right:28%; width:7px; height:7px; border-radius:50%;
+    background:var(--gold); box-shadow:0 0 6px var(--gold);
+  }
+
+  .screen{ min-height:1px; }
+
+  /* ---- test panel ---- */
+  .test-panel{
+    margin-top:20px; padding:12px 14px; border-radius:14px;
+    background:rgba(255,92,92,.06); border:1px dashed rgba(255,92,92,.3);
+  }
+  .tp-label{ font-size:10.5px; color:var(--ink-dim); display:block; margin-bottom:8px; }
+  .tp-row{ display:flex; gap:8px; }
+  .tp-input{
+    flex:1; min-width:0; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.12);
+    border-radius:10px; padding:9px 10px; color:var(--ink); font-family:'Inter',sans-serif; font-size:14px;
+  }
+  .tp-btn{
+    width:44px; border-radius:10px; border:none; font-size:20px; font-weight:800; cursor:pointer;
+  }
+  .tp-btn:active{ transform:scale(.94); }
+  .tp-minus{ background:rgba(255,92,92,.18); color:var(--danger); }
+  .tp-plus{ background:rgba(168,255,62,.18); color:var(--venom); }
+
+  /* ---- toast ---- */
+  .toast{
+    position:fixed; left:50%; top:40%; transform:translate(-50%,-10px);
+    background:linear-gradient(180deg, #241012, #170a0b);
+    border:1px solid rgba(255,92,92,.4);
+    color:var(--danger); font-family:'Bebas Neue',sans-serif; font-size:22px; letter-spacing:.03em;
+    padding:14px 26px; border-radius:14px; z-index:50;
+    box-shadow:0 10px 30px rgba(0,0,0,.5), 0 0 22px rgba(255,92,92,.25);
+    opacity:0; pointer-events:none;
+    animation:toastPop 1.4s ease forwards;
+  }
+  @keyframes toastPop{
+    0%{ opacity:0; transform:translate(-50%,10px) scale(.9); }
+    15%{ opacity:1; transform:translate(-50%,-10px) scale(1.04); }
+    25%{ transform:translate(-50%,-10px) scale(1); }
+    80%{ opacity:1; transform:translate(-50%,-10px) scale(1); }
+    100%{ opacity:0; transform:translate(-50%,-34px) scale(.96); }
+  }
+
+  /* ---- rebirth ---- */
+  .rebirth-card{
+    margin-top:22px; padding:16px; border-radius:16px;
+    background:linear-gradient(180deg, rgba(232,196,104,.12), rgba(12,26,17,.4));
+    border:1px solid rgba(232,196,104,.3);
+  }
+  .rebirth-top{ display:flex; align-items:center; gap:10px; }
+  .rb-ico{ font-size:26px; }
+  .rebirth-text{ display:flex; flex-direction:column; line-height:1.3; }
+  .rb-title{ font-size:13.5px; font-weight:700; }
+  .rb-sub{ font-size:11px; color:var(--ink-dim); }
+  .rb-sub b{ color:var(--gold); }
+  .rebirth-req{ font-size:11.5px; color:var(--ink-dim); margin:10px 0 8px; }
+  .rebirth-btn{
+    width:100%; text-align:center; padding:11px; border-radius:12px; border:none;
+    background:linear-gradient(180deg, #f0d98a, var(--gold-dim)); color:#2b210c;
+    font-weight:800; font-size:13px; cursor:pointer;
+  }
+  .rebirth-btn:active{ transform:scale(.97); }
+  .rebirth-btn.disabled{ opacity:.4; pointer-events:none; }
+
+  /* ---- friends / referral ---- */
+  .friend-card{
+    margin-top:16px; padding:16px; border-radius:16px;
+    background:linear-gradient(180deg, rgba(46,122,78,.16), rgba(12,26,17,.4));
+    border:1px solid rgba(168,255,62,.16);
+    display:flex; flex-direction:column; gap:6px;
+  }
+  .friend-top{ display:flex; align-items:center; gap:10px; margin-bottom:4px; }
+  .fr-ico{ font-size:26px; }
+  .friend-text{ display:flex; flex-direction:column; line-height:1.3; }
+  .fr-title{ font-size:13.5px; font-weight:700; }
+  .fr-title b{ color:var(--venom); }
+  .fr-sub{ font-size:11px; color:var(--ink-dim); }
+  .friend-link-row{ display:flex; gap:8px; margin-top:4px; }
+  .friend-link-row .tp-input{ font-size:11.5px; }
+  .friend-stats{
+    display:flex; justify-content:space-between; align-items:center;
+    margin-top:14px; padding:12px 16px; border-radius:14px;
+    background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.06);
+    font-size:12.5px; color:var(--ink-dim);
+  }
+  .friend-stats span:last-child{ font-family:'Bebas Neue',sans-serif; font-size:20px; color:var(--gold); }
+  .claim-card .rebirth-btn{ margin-top:6px; }
+
+  .friend-milestones{ margin-top:14px; display:flex; flex-direction:column; gap:6px; }
+  .fm-item{
+    display:flex; justify-content:space-between; align-items:center;
+    font-size:11.5px; color:var(--ink-dim); padding:8px 12px;
+    background:rgba(255,255,255,.03); border-radius:10px; border:1px solid rgba(255,255,255,.05);
+  }
+  .fm-item.done{ color:var(--venom); border-color:rgba(168,255,62,.2); }
+  .fm-item.max{ color:var(--gold); border-color:rgba(232,196,104,.3); }
+
+  .hint{ text-align:center; font-size:10.5px; color:var(--ink-dim); margin-top:16px; letter-spacing:.02em; }
+</style>
+</head>
+<body>
+<div class="scales-overlay"></div>
+<div class="app">
+
+  <div class="screen" id="screenHome">
+  <div class="topbar">
+    <div class="badge">
+      <span class="icon">🐍</span>
+      <div class="txt">
+        <span class="label">Daraja</span>
+        <span class="value" id="rankName">Ilon boласи</span>
+      </div>
+    </div>
+    <div class="badge">
+      <span class="icon">⚡</span>
+      <div class="txt">
+        <span class="label">Zarba</span>
+        <span class="value" id="tapPowerTop">+1</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero">
+    <div class="eyebrow">Umumiy balans</div>
+    <div class="balance"><span class="coin-ico">V</span><span id="balance">0</span></div>
+    <div class="per-tap">Har bosishda <b id="perTapTxt">+1</b> VIPER token</div>
+  </div>
+
+  <div class="tap-wrap" id="tapWrap">
+    <svg class="ring-svg" viewBox="0 0 280 280">
+      <defs>
+        <linearGradient id="scaleGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#2e7a4e"/>
+          <stop offset="55%" stop-color="#173425"/>
+          <stop offset="100%" stop-color="#0c1a13"/>
+        </linearGradient>
+        <linearGradient id="edgeGrad" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#a8ff3e"/>
+          <stop offset="100%" stop-color="#215538"/>
+        </linearGradient>
+      </defs>
+      <!-- coiled body (ouroboros ring) -->
+      <circle class="scale" cx="140" cy="140" r="122" fill="none" stroke="url(#scaleGrad)" stroke-width="26" stroke-dasharray="10 6"/>
+      <circle class="spine" cx="140" cy="140" r="122"/>
+      <!-- head at top, overlapping the ring, biting near the gap -->
+      <g transform="translate(140,10)">
+        <path d="M -20 24 Q 0 -6 20 24 Q 12 40 0 40 Q -12 40 -20 24 Z" fill="url(#scaleGrad)" stroke="#0c1a13" stroke-width="1.5"/>
+        <circle class="eye" cx="-9" cy="16" r="3"/>
+        <circle class="eye" cx="9" cy="16" r="3"/>
+        <path class="fang" d="M -5 30 L -7 38 L -3 31 Z"/>
+        <path class="fang" d="M 5 30 L 7 38 L 3 31 Z"/>
+      </g>
+    </svg>
+    <div class="tongue"></div>
+    <div class="coin-btn" id="coinBtn">
+      <span class="mark">V</span>
+    </div>
+    <div class="floaters" id="floaters"></div>
+  </div>
+
+  <div class="energy-row">
+    <span class="ico">⚡</span>
+    <div class="energy-track"><div class="energy-fill" id="energyFill" style="width:100%"></div></div>
+    <span class="energy-num" id="energyNum">100/100</span>
+  </div>
+
+  <div class="rank-card">
+    <div class="rank-top"><span>Keyingi daraja: <b id="nextRankName">Zaharli ilon</b></span><span id="rankPct">0%</span></div>
+    <div class="rank-track"><div class="rank-fill" id="rankFill" style="width:0%"></div></div>
+  </div>
+
+  <div class="upgrade-teaser" id="upgradeTeaser">
+    <span class="ut-ico">🦷</span>
+    <span class="ut-line">Zarba kuchi — Lv <b id="teaserLevel">1</b> · <span id="teaserPerTap">+1</span> har bosishda</span>
+    <span class="ut-go">Yuksaltirish →</span>
+  </div>
+
+  <div class="hint">Ekranni bosib tur — token yig'ib, ilonni katta boqingiz</div>
+  </div>
+
+  <div class="screen" id="screenUpgrade" style="display:none">
+    <div class="upg-header">
+      <span class="upg-title">Yuksaltirish</span>
+      <span class="upg-sub">Tokenga zarba kuchini oshiring</span>
+    </div>
+
+    <div class="upg-hero">
+      <div class="upg-hero-row">
+        <span class="upg-hero-label">Hozirgi zarba</span>
+        <span class="upg-hero-val"><span id="upgPerTapNow">+1</span> / bosish</span>
+      </div>
+      <div class="upg-hero-row">
+        <span class="upg-hero-label">Daraja</span>
+        <span class="upg-hero-val">Lv <span id="upgLevelNow">1</span></span>
+      </div>
+      <div class="upg-hero-row">
+        <span class="upg-hero-label">Reload tezligi</span>
+        <span class="upg-hero-val"><span id="upgRegenNow">1</span> ⚡ / soniya</span>
+      </div>
+      <div class="upg-hero-row">
+        <span class="upg-hero-label">Energiya sig'imi</span>
+        <span class="upg-hero-val"><span id="upgCapNow">100</span> ⚡</span>
+      </div>
+    </div>
+
+    <div class="upg-section-label">Zarba kuchi</div>
+    <div class="upgrade-card">
+      <div class="upgrade-info">
+        <span class="upgrade-ico">🦷</span>
+        <div class="upgrade-text">
+          <span class="ut-title">Keyingi daraja — Lv <span id="tapLevel">2</span></span>
+          <span class="ut-sub">Zarba <span id="upgradeNextPreview">+1 → +3</span> bo'ladi</span>
+        </div>
+      </div>
+      <div class="upgrade-btn" id="upgradeBtn">
+        <span class="ub-top">Kuchaytir</span>
+        <span class="ub-cost" id="upgradeCost">100 <span class="coin-ico-sm">V</span></span>
+      </div>
+    </div>
+
+    <div class="upg-section-label">Reload tezligi <span class="upg-hard-tag">qiyin</span></div>
+    <div class="upgrade-card">
+      <div class="upgrade-info">
+        <span class="upgrade-ico">⚡</span>
+        <div class="upgrade-text">
+          <span class="ut-title">Keyingi daraja — Lv <span id="regenLevel">2</span></span>
+          <span class="ut-sub">Reload <span id="regenNextPreview">1 → 2</span> ⚡/soniya bo'ladi</span>
+        </div>
+      </div>
+      <div class="upgrade-btn" id="regenBtn">
+        <span class="ub-top">Kuchaytir</span>
+        <span class="ub-cost" id="regenCost">300 <span class="coin-ico-sm">V</span></span>
+      </div>
+    </div>
+
+    <div class="upg-section-label">Energiya sig'imi</div>
+    <div class="upgrade-card">
+      <div class="upgrade-info">
+        <span class="upgrade-ico">🥚</span>
+        <div class="upgrade-text">
+          <span class="ut-title">Keyingi daraja — Lv <span id="capLevel">2</span></span>
+          <span class="ut-sub">Sig'im <span id="capNextPreview">100 → 150</span> bo'ladi</span>
+        </div>
+      </div>
+      <div class="upgrade-btn" id="capBtn">
+        <span class="ub-top">Kuchaytir</span>
+        <span class="ub-cost" id="capCost">100 <span class="coin-ico-sm">V</span></span>
+      </div>
+    </div>
+
+    <div class="upg-list" id="upgList"></div>
+  </div>
+
+  <div class="screen" id="screenTest" style="display:none">
+    <div class="upg-header">
+      <span class="upg-title">Yechish</span>
+      <span class="upg-sub">Balansdan token ayirish</span>
+    </div>
+
+    <div class="test-panel">
+      <span class="tp-label">🛠 Balansdan token ayirish</span>
+      <div class="tp-row">
+        <input type="number" id="testAmount" class="tp-input" value="1000" min="0">
+        <button class="tp-btn tp-minus" id="testMinus">−</button>
+      </div>
+    </div>
+
+    <div class="rebirth-card">
+      <div class="rebirth-top">
+        <span class="rb-ico">🐍</span>
+        <div class="rebirth-text">
+          <span class="rb-title">Qayta tug'ilish — <span id="rebirthCount">0</span> marta</span>
+          <span class="rb-sub">Hammasi 0'ga tushadi, o'rniga zarba kuchi <b>doimiy</b> oshadi</span>
+        </div>
+      </div>
+      <div class="rebirth-req" id="rebirthReq">Kerak: 5 000 V</div>
+      <button class="rebirth-btn" id="rebirthBtn">Qayta tug'ilish</button>
+    </div>
+  </div>
+
+  <div class="screen" id="screenFriends" style="display:none">
+    <div class="upg-header">
+      <span class="upg-title">Do'stlar</span>
+      <span class="upg-sub">Do'stingizni qo'shsangiz — token olasiz</span>
+    </div>
+
+    <div class="friend-card">
+      <div class="friend-top">
+        <span class="fr-ico">🎁</span>
+        <div class="friend-text">
+          <span class="fr-title">Do'st qo'shib, <b>mukofot</b> oling</span>
+          <span class="fr-sub">Havolangizni ulashing, do'stingiz ilovani ochsin</span>
+        </div>
+      </div>
+      <div class="friend-link-row">
+        <input type="text" id="friendLink" class="tp-input" readonly>
+        <button class="tp-btn tp-plus" id="friendCopy">📋</button>
+      </div>
+      <button class="rebirth-btn" id="friendShare">Do'stga ulashish</button>
+    </div>
+
+    <div class="friend-milestones" id="friendMilestones"></div>
+
+    <div class="friend-stats">
+      <span>Taklif qilingan do'stlar</span>
+      <span id="friendCount">0</span>
+    </div>
+
+    <div class="friend-card claim-card">
+      <span class="fr-title">Do'stingiz qo'shildimi?</span>
+      <span class="fr-sub">Havola orqali kirgan har bir yangi do'stingiz uchun shu yerda mukofotni oling (jami 5 tagacha)</span>
+      <button class="rebirth-btn" id="friendClaim">+1 do'st qo'shdim</button>
+    </div>
+  </div>
+
+  <div class="bottom-nav">
+    <button class="nav-btn active" id="navHome">
+      <span class="nb-ico">🐍</span>
+      <span class="nb-txt">Asosiy</span>
+    </button>
+    <button class="nav-btn" id="navUpgrade">
+      <span class="nb-ico">🦷</span>
+      <span class="nb-txt">Yuksaltirish</span>
+      <span class="nb-dot" id="navUpgradeDot" style="display:none"></span>
+    </button>
+    <button class="nav-btn" id="navFriends">
+      <span class="nb-ico">👥</span>
+      <span class="nb-txt">Do'stlar</span>
+    </button>
+    <button class="nav-btn" id="navTest">
+      <span class="nb-ico">🛠</span>
+      <span class="nb-txt">Yechish</span>
+    </button>
+  </div>
+
+
+</div>
+
+<script>
+  const state = {
+    balance: 0,
+    perTap: 1,
+    tapLevel: 1,
+    regenLevel: 1,
+    capLevel: 1,
+    energy: 60,
+    maxEnergy: 60,
+    rebirths: 0,
+    friends: 0,
+  };
+
+  const ranks = [
+    { name: "Ilon boласи", need: 0 },
+    { name: "Zaharli ilon", need: 500 },
+    { name: "Anakonda", need: 2500 },
+    { name: "Kobra qirol", need: 10000 },
+    { name: "Afsonaviy Viper", need: 50000 },
+  ];
+
+  // ---- persistence: saves progress to this device/browser so it survives closing the page ----
+  const SAVE_KEY = 'viper_tap_save_v1';
+  let storageOk = true;
+
+  function saveState(){
+    if(!storageOk) return;
+    try{
+      const snapshot = {
+        balance: state.balance,
+        perTap: state.perTap,
+        tapLevel: state.tapLevel,
+        regenLevel: state.regenLevel,
+        capLevel: state.capLevel,
+        energy: state.energy,
+        maxEnergy: state.maxEnergy,
+        rebirths: state.rebirths,
+        friends: state.friends,
+        savedAt: Date.now(),
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(snapshot));
+    }catch(e){
+      storageOk = false; // e.g. sandboxed preview or storage disabled — game still works, just won't persist
+    }
+  }
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(SAVE_KEY);
+      if(!raw) return;
+      const saved = JSON.parse(raw);
+      Object.assign(state, {
+        balance: saved.balance ?? state.balance,
+        perTap: saved.perTap ?? state.perTap,
+        tapLevel: saved.tapLevel ?? state.tapLevel,
+        regenLevel: saved.regenLevel ?? state.regenLevel,
+        capLevel: saved.capLevel ?? state.capLevel,
+        energy: saved.energy ?? state.energy,
+        maxEnergy: saved.maxEnergy ?? state.maxEnergy,
+        rebirths: saved.rebirths ?? state.rebirths,
+        friends: saved.friends ?? state.friends,
+      });
+      // catch up energy regen for the time the app was closed
+      if(saved.savedAt){
+        const awaySec = Math.max(0, (Date.now() - saved.savedAt) / 1000);
+        state.energy = Math.min(state.maxEnergy, state.energy + awaySec * state.regenLevel * 0.5);
+      }
+    }catch(e){
+      storageOk = false;
+    }
+  }
+
+  loadState();
+
+  const el = {
+    balance: document.getElementById('balance'),
+    perTapTxt: document.getElementById('perTapTxt'),
+    tapPowerTop: document.getElementById('tapPowerTop'),
+    rankName: document.getElementById('rankName'),
+    nextRankName: document.getElementById('nextRankName'),
+    rankFill: document.getElementById('rankFill'),
+    rankPct: document.getElementById('rankPct'),
+    energyFill: document.getElementById('energyFill'),
+    energyNum: document.getElementById('energyNum'),
+    coinBtn: document.getElementById('coinBtn'),
+    tapWrap: document.getElementById('tapWrap'),
+    floaters: document.getElementById('floaters'),
+    upgradeBtn: document.getElementById('upgradeBtn'),
+    upgradeCost: document.getElementById('upgradeCost'),
+    tapLevel: document.getElementById('tapLevel'),
+    upgradeNextPreview: document.getElementById('upgradeNextPreview'),
+    upgradeTeaser: document.getElementById('upgradeTeaser'),
+    teaserLevel: document.getElementById('teaserLevel'),
+    teaserPerTap: document.getElementById('teaserPerTap'),
+    upgPerTapNow: document.getElementById('upgPerTapNow'),
+    upgLevelNow: document.getElementById('upgLevelNow'),
+    upgList: document.getElementById('upgList'),
+    screenHome: document.getElementById('screenHome'),
+    screenUpgrade: document.getElementById('screenUpgrade'),
+    navHome: document.getElementById('navHome'),
+    navUpgrade: document.getElementById('navUpgrade'),
+    navUpgradeDot: document.getElementById('navUpgradeDot'),
+    screenTest: document.getElementById('screenTest'),
+    navTest: document.getElementById('navTest'),
+    testAmount: document.getElementById('testAmount'),
+    testMinus: document.getElementById('testMinus'),
+    rebirthCount: document.getElementById('rebirthCount'),
+    rebirthReq: document.getElementById('rebirthReq'),
+    rebirthBtn: document.getElementById('rebirthBtn'),
+    screenFriends: document.getElementById('screenFriends'),
+    navFriends: document.getElementById('navFriends'),
+    friendLink: document.getElementById('friendLink'),
+    friendCopy: document.getElementById('friendCopy'),
+    friendShare: document.getElementById('friendShare'),
+    friendCount: document.getElementById('friendCount'),
+    friendClaim: document.getElementById('friendClaim'),
+    friendMilestones: document.getElementById('friendMilestones'),
+    upgRegenNow: document.getElementById('upgRegenNow'),
+    regenLevel: document.getElementById('regenLevel'),
+    regenNextPreview: document.getElementById('regenNextPreview'),
+    regenBtn: document.getElementById('regenBtn'),
+    regenCost: document.getElementById('regenCost'),
+    upgCapNow: document.getElementById('upgCapNow'),
+    capLevel: document.getElementById('capLevel'),
+    capNextPreview: document.getElementById('capNextPreview'),
+    capBtn: document.getElementById('capBtn'),
+    capCost: document.getElementById('capCost'),
+  };
+
+  function currentRankIndex(){
+    let idx = 0;
+    for(let i=0;i<ranks.length;i++){ if(state.balance >= ranks[i].need) idx = i; }
+    return idx;
+  }
+
+  function renderRank(){
+    const idx = currentRankIndex();
+    const cur = ranks[idx];
+    const next = ranks[idx+1];
+    el.rankName.textContent = cur.name;
+    if(next){
+      const span = next.need - cur.need;
+      const prog = Math.min(100, ((state.balance - cur.need) / span) * 100);
+      el.nextRankName.textContent = next.name;
+      el.rankFill.style.width = prog + "%";
+      el.rankPct.textContent = Math.floor(prog) + "%";
+    } else {
+      el.nextRankName.textContent = "Maksimal daraja";
+      el.rankFill.style.width = "100%";
+      el.rankPct.textContent = "100%";
+    }
+  }
+
+  function renderEnergy(){
+    const pct = (state.energy / state.maxEnergy) * 100;
+    el.energyFill.style.width = pct + "%";
+    el.energyNum.textContent = Math.floor(state.energy) + "/" + state.maxEnergy;
+    el.coinBtn.style.opacity = state.energy < state.perTap ? .55 : 1;
+  }
+
+  function upgradeCost(){
+    return Math.round(120 * Math.pow(1.55, state.tapLevel - 1));
+  }
+
+  function regenCost(){
+    return Math.round(300 * Math.pow(2.3, state.regenLevel - 1));
+  }
+
+  function capCost(){
+    return Math.round(100 * Math.pow(1.4, state.capLevel - 1));
+  }
+
+  function renderUpgrade(){
+    const cost = upgradeCost();
+    el.tapLevel.textContent = state.tapLevel + 1;
+    el.upgradeCost.innerHTML = cost.toLocaleString('en-US') + ' <span class="coin-ico-sm">V</span>';
+    el.upgradeNextPreview.textContent = '+' + state.perTap + ' → +' + (state.perTap + 2);
+    el.upgradeBtn.classList.toggle('disabled', state.balance < cost);
+
+    el.teaserLevel.textContent = state.tapLevel;
+    el.teaserPerTap.textContent = '+' + state.perTap;
+    el.upgPerTapNow.textContent = '+' + state.perTap;
+    el.upgLevelNow.textContent = state.tapLevel;
+    el.upgRegenNow.textContent = state.regenLevel;
+
+    const rCost = regenCost();
+    el.regenLevel.textContent = state.regenLevel + 1;
+    el.regenCost.innerHTML = rCost.toLocaleString('en-US') + ' <span class="coin-ico-sm">V</span>';
+    el.regenNextPreview.textContent = state.regenLevel + ' → ' + (state.regenLevel + 1);
+    el.regenBtn.classList.toggle('disabled', state.balance < rCost);
+
+    el.upgCapNow.textContent = state.maxEnergy;
+    const cCost = capCost();
+    const atCapMax = state.maxEnergy >= 1000;
+    el.capLevel.textContent = state.capLevel + 1;
+    if(atCapMax){
+      el.capCost.textContent = 'Maksimal';
+      el.capNextPreview.textContent = '1000 ⚡ (maksimal)';
+      el.capBtn.classList.add('disabled');
+    } else {
+      el.capCost.innerHTML = cCost.toLocaleString('en-US') + ' <span class="coin-ico-sm">V</span>';
+      el.capNextPreview.textContent = state.maxEnergy + ' → ' + Math.min(1000, state.maxEnergy + 30);
+      el.capBtn.classList.toggle('disabled', state.balance < cCost);
+    }
+
+    el.navUpgradeDot.style.display = (state.balance >= cost || state.balance >= rCost || (!atCapMax && state.balance >= cCost)) ? 'block' : 'none';
+
+    el.upgList.innerHTML = '';
+    for(let lv = 1; lv <= state.tapLevel; lv++){
+      const item = document.createElement('div');
+      item.className = 'upg-list-item done';
+      item.innerHTML = '<span>Zarba Lv ' + lv + ' — +' + (1 + (lv-1)*2) + '</span><span class="uli-check">✓ olindi</span>';
+      el.upgList.appendChild(item);
+    }
+    for(let lv = 1; lv <= state.regenLevel; lv++){
+      const item = document.createElement('div');
+      item.className = 'upg-list-item done';
+      item.innerHTML = '<span>Reload Lv ' + lv + ' — ' + lv + ' ⚡/s</span><span class="uli-check">✓ olindi</span>';
+      el.upgList.appendChild(item);
+    }
+    for(let lv = 1; lv <= state.capLevel; lv++){
+      const item = document.createElement('div');
+      item.className = 'upg-list-item done';
+      item.innerHTML = '<span>Sig\'im Lv ' + lv + ' — ' + Math.min(1000, 60 + (lv-1)*30) + ' ⚡</span><span class="uli-check">✓ olindi</span>';
+      el.upgList.appendChild(item);
+    }
+  }
+
+  function renderBalance(){
+    el.balance.textContent = state.balance.toLocaleString('en-US');
+    const p = state.perTap;
+    el.perTapTxt.textContent = "+" + p;
+    el.tapPowerTop.textContent = "+" + p;
+    renderUpgrade();
+    renderRebirth();
+    saveState();
+  }
+
+  function rebirthCost(){
+    return 5000 * (state.rebirths + 1);
+  }
+
+  function renderRebirth(){
+    const cost = rebirthCost();
+    el.rebirthCount.textContent = state.rebirths;
+    el.rebirthReq.textContent = 'Kerak: ' + cost.toLocaleString('en-US') + ' V';
+    el.rebirthBtn.classList.toggle('disabled', state.balance < cost);
+  }
+
+  function spawnFloater(x, y, amount){
+    const f = document.createElement('div');
+    f.className = 'floater';
+    f.textContent = '+' + amount;
+    f.style.left = x + 'px';
+    f.style.top = y + 'px';
+    el.floaters.appendChild(f);
+    setTimeout(()=> f.remove(), 1350);
+  }
+
+  function tap(evt){
+    const gain = state.perTap;
+    if(state.energy < gain) return;
+    state.balance += gain;
+    state.energy = Math.max(0, state.energy - gain);
+
+    const rect = el.tapWrap.getBoundingClientRect();
+    const px = (evt.touches ? evt.touches[0].clientX : evt.clientX) - rect.left;
+    const py = (evt.touches ? evt.touches[0].clientY : evt.clientY) - rect.top;
+    spawnFloater(px, py, gain);
+
+    el.tapWrap.classList.remove('flick'); void el.tapWrap.offsetWidth; el.tapWrap.classList.add('flick');
+
+    renderBalance(); renderEnergy(); renderRank();
+  }
+
+  function press(){
+    el.coinBtn.classList.add('pressed');
+    clearTimeout(el.coinBtn._releaseTimer);
+    el.coinBtn._releaseTimer = setTimeout(()=> el.coinBtn.classList.remove('pressed'), 140);
+  }
+
+  el.coinBtn.addEventListener('click', function(e){ press(); tap(e); });
+  el.coinBtn.addEventListener('touchstart', function(e){ e.preventDefault(); press(); tap(e); }, {passive:false});
+
+  // energy regen
+  setInterval(()=>{
+    if(state.energy < state.maxEnergy){
+      state.energy = Math.min(state.maxEnergy, state.energy + state.regenLevel * 0.5);
+      renderEnergy();
+      saveState();
+    }
+  }, 1000);
+
+  // tap power upgrade
+  el.upgradeBtn.addEventListener('click', ()=>{
+    const cost = upgradeCost();
+    if(state.balance < cost) return;
+    state.balance -= cost;
+    state.perTap += 2;
+    state.tapLevel += 1;
+    renderBalance(); renderRank();
+  });
+
+  // reload (energy regen) speed upgrade — deliberately steep cost curve
+  el.regenBtn.addEventListener('click', ()=>{
+    const cost = regenCost();
+    if(state.balance < cost) return;
+    state.balance -= cost;
+    state.regenLevel += 1;
+    renderBalance(); renderRank();
+  });
+
+  // energy capacity upgrade
+  const MAX_ENERGY_CAP = 1000;
+  el.capBtn.addEventListener('click', ()=>{
+    if(state.maxEnergy >= MAX_ENERGY_CAP) return;
+    const cost = capCost();
+    if(state.balance < cost) return;
+    state.balance -= cost;
+    state.maxEnergy = Math.min(MAX_ENERGY_CAP, state.maxEnergy + 30);
+    state.capLevel += 1;
+    renderBalance(); renderEnergy(); renderRank();
+  });
+
+  // debug panel — subtract from balance
+  function showToast(text){
+    const t = document.createElement('div');
+    t.className = 'toast';
+    t.textContent = text;
+    document.body.appendChild(t);
+    setTimeout(()=> t.remove(), 1450);
+  }
+  el.testMinus.addEventListener('click', ()=>{
+    const amt = Math.max(0, parseInt(el.testAmount.value, 10) || 0);
+    state.balance = Math.max(0, state.balance - amt);
+    renderBalance(); renderRank();
+    showToast('−' + amt.toLocaleString('en-US') + ' yechildi');
+  });
+
+  // friends / referral
+  const tgUser = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initDataUnsafe && window.Telegram.WebApp.initDataUnsafe.user) || null;
+  const refCode = tgUser ? tgUser.id : 'guest';
+  const referralLink = window.location.origin + window.location.pathname + '?ref=' + refCode;
+  el.friendLink.value = referralLink;
+
+  const FRIEND_MILESTONES = [500, 1000, 2000, 3500, 6000]; // reward for 1st..5th friend
+  const MAX_FRIENDS = FRIEND_MILESTONES.length;
+
+  function renderFriends(){
+    el.friendCount.textContent = state.friends;
+
+    el.friendMilestones.innerHTML = '';
+    FRIEND_MILESTONES.forEach((reward, i)=>{
+      const n = i + 1;
+      const item = document.createElement('div');
+      const done = state.friends >= n;
+      const isMax = n === MAX_FRIENDS;
+      item.className = 'fm-item' + (done ? ' done' : '') + (isMax ? ' max' : '');
+      item.innerHTML = '<span>' + n + '-do\'st' + (isMax ? ' (maksimal)' : '') + '</span><span>' + (done ? '✓ ' : '') + reward.toLocaleString('en-US') + ' V</span>';
+      el.friendMilestones.appendChild(item);
+    });
+
+    if(state.friends >= MAX_FRIENDS){
+      el.friendClaim.textContent = "Maksimal — 5 ta do'st olindi";
+      el.friendClaim.classList.add('disabled');
+    } else {
+      el.friendClaim.textContent = '+1 do\'st qo\'shdim → ' + FRIEND_MILESTONES[state.friends].toLocaleString('en-US') + ' V';
+      el.friendClaim.classList.remove('disabled');
+    }
+  }
+
+  el.friendCopy.addEventListener('click', ()=>{
+    el.friendLink.select();
+    try{ document.execCommand('copy'); }catch(e){}
+    if(navigator.clipboard){ navigator.clipboard.writeText(referralLink).catch(()=>{}); }
+    showToast('🔗 Havola nusxalandi');
+  });
+
+  el.friendShare.addEventListener('click', ()=>{
+    const text = "Menga qo'shiling, birga token yig'amiz! 🐍";
+    if(window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.openTelegramLink){
+      window.Telegram.WebApp.openTelegramLink('https://t.me/share/url?url=' + encodeURIComponent(referralLink) + '&text=' + encodeURIComponent(text));
+    } else if(navigator.share){
+      navigator.share({ title: 'VIPER', text, url: referralLink }).catch(()=>{});
+    } else {
+      showToast('🔗 Havolani nusxalab yuboring');
+    }
+  });
+
+  el.friendClaim.addEventListener('click', ()=>{
+    if(state.friends >= MAX_FRIENDS) return;
+    const reward = FRIEND_MILESTONES[state.friends];
+    state.friends += 1;
+    state.balance += reward;
+    renderBalance(); renderRank(); renderFriends();
+    showToast('👥 +' + reward.toLocaleString('en-US') + ' V — do\'st qo\'shildi');
+  });
+
+  renderFriends();
+
+  // rebirth — reset progress in exchange for a permanent tap-power bonus
+  el.rebirthBtn.addEventListener('click', ()=>{
+    const cost = rebirthCost();
+    if(state.balance < cost) return;
+    state.rebirths += 1;
+    state.balance = 0;
+    state.tapLevel = 1;
+    state.perTap = 1 + state.rebirths * 2;
+    state.regenLevel = 1;
+    state.capLevel = 1;
+    state.maxEnergy = 60;
+    state.energy = 60;
+    renderBalance(); renderEnergy(); renderRank();
+    showToast('🐍 Qayta tug\'ildingiz — Lv ' + state.rebirths);
+  });
+
+  renderBalance(); renderEnergy(); renderRank(); renderUpgrade();
+
+  // screen navigation
+  function showScreen(name){
+    el.screenHome.style.display = name === 'home' ? '' : 'none';
+    el.screenUpgrade.style.display = name === 'upgrade' ? '' : 'none';
+    el.screenFriends.style.display = name === 'friends' ? '' : 'none';
+    el.screenTest.style.display = name === 'test' ? '' : 'none';
+    el.navHome.classList.toggle('active', name === 'home');
+    el.navUpgrade.classList.toggle('active', name === 'upgrade');
+    el.navFriends.classList.toggle('active', name === 'friends');
+    el.navTest.classList.toggle('active', name === 'test');
+  }
+  el.navHome.addEventListener('click', ()=> showScreen('home'));
+  el.navUpgrade.addEventListener('click', ()=> showScreen('upgrade'));
+  el.navFriends.addEventListener('click', ()=> showScreen('friends'));
+  el.navTest.addEventListener('click', ()=> showScreen('test'));
+  el.upgradeTeaser.addEventListener('click', ()=> showScreen('upgrade'));
+</script>
+</body>
+</html>
